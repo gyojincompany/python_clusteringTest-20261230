@@ -5,6 +5,9 @@ import matplotlib.pyplot as plt
 from sklearn.cluster import KMeans
 from sklearn.datasets import make_blobs # 군집 형태의 가상 데이터 생성 모듈
 
+# 실루엣 분석 모듈
+from sklearn.metrics import silhouette_score
+
 # 가상 데이터 생성
 X, Y = make_blobs(
     n_samples=300, # 가상 데이터 300개 생성
@@ -48,6 +51,8 @@ plt.scatter(
 
 plt.show()
 
+# 엘보 기법으로 최적 k값 찾기 분석
+
 inertia_list = []
 
 for k in range(1, 11):
@@ -69,8 +74,63 @@ plt.ylabel("Inertia")
 plt.title("Elbow Method")
 plt.show()
 
+# 실루엣 분석 - 군집내의 데이터가 얼마나 조밀하게 뭉쳐져 있는지 평가
+# -> 같은 군집 내의 속한 데이터끼리 얼마나 가까운가?
+# -> 다른 군집에 속한 데이터와 얼마나 멀리 떨어져있는가?
+# 실루엣 계수->0.5정도면 넘는 값이 나오면 어느 정도 군집이 분석되었다고 봄
+# 1에 가까울 수록 매우 잘 구분된 군집 분석
+# 0에 가까울 수록 다른 군집과 경계에 위치
+# -1에 가까울 수록 다른 군집과 섞였다는 이야기임->잘못된 군집 분석
+
+silhouette_list = []
+
+for k in range(2, 11): # 실루엣 계수는 군집수가 2일때부터 구할수 있음
+    kmeans = KMeans(
+        n_clusters=k, n_init=10, random_state=42
+    )
+    labels = kmeans.fit_predict(X)
+
+    s_score = silhouette_score(X, labels)
+    silhouette_list.append(s_score)
+
+    print(k, s_score)
 
 
+plt.plot(range(2, 11), silhouette_list, marker="o")
+plt.xlabel("Number of clusters")
+plt.ylabel("Silhouette Score")
+plt.title("Silhouette Analysis")
+plt.show()
+
+# 엘보 기법, 실루엣 분석->최적의 k=3
+
+# 군집 분석 모델 학습 및 군집 예측
+
+kmeans = KMeans(
+    n_clusters=3, n_init=10, random_state=42
+)
+
+labels = kmeans.fit_predict(X)
+
+# 각 군집의 중심점 확인
+print("군집 중심점:")
+print(kmeans.cluster_centers_)
+
+# 군집별 데이터 개수 확인
+print("군집별 데이터 개수:")
+print(pd.Series(labels).value_counts())
+
+# 실루엣 계수 확인
+print("실루엣 계수:")
+print(silhouette_score(X, labels))
+
+
+# 표준화 필요할 때
+from sklearn.preprocessing import StandardScaler
+
+scaler = StandardScaler()
+
+y_scaled = scaler.fit_transform(Y)
 
 
 
